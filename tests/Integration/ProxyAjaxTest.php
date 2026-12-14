@@ -81,6 +81,32 @@ class ProxyAjaxTest extends IntegrationTestCase
         $this->assertSame(array(), $this->http->requests(), 'Plugin settings are stored locally.');
     }
 
+    /**
+     * The setting id becomes the option name, so the proxy must only write the
+     * plugin's own settings.
+     *
+     * @dataProvider foreignOptionProvider
+     */
+    public function testPatchOfOptionThatIsNotAPluginSettingIsRejected($option)
+    {
+        wp_set_current_user($this->createUser('administrator'));
+        $before = get_option($option);
+
+        $response = $this->patchSetting('hello.php', wp_create_nonce(WordPressAPI::API_NONCE), $option);
+
+        $this->assertFalse($response['success']);
+        $this->assertSame($before, get_option($option));
+    }
+
+    public static function foreignOptionProvider()
+    {
+        return array(
+            'core option' => array('active_plugins'),
+            'plugin credential option' => array(DataStore::API_KEY),
+            'undefined option' => array('cloudflare_test_undefined_option'),
+        );
+    }
+
     public function testGetRequestIsForwardedWithGlobalApiKeyCredentials()
     {
         wp_set_current_user($this->createUser('administrator'));
@@ -116,17 +142,18 @@ class ProxyAjaxTest extends IntegrationTestCase
     }
 
     /**
-     * PATCH the APO plugin setting through the proxy, as the settings page does.
+     * PATCH a plugin setting through the proxy, as the settings page does.
      *
      * @param string      $value
      * @param string|null $csrfToken Omitted from the body when null.
+     * @param string      $setting   Setting id in the URL, the APO setting by default.
      *
      * @return array|null The decoded proxy response, or null when there was none.
      */
-    private function patchSetting($value, $csrfToken)
+    private function patchSetting($value, $csrfToken, $setting = self::SETTING)
     {
         $body = array(
-            'proxyURL' => Plugin::ENDPOINT . 'plugin/' . self::ZONE_ID . '/settings/' . self::SETTING,
+            'proxyURL' => Plugin::ENDPOINT . 'plugin/' . self::ZONE_ID . '/settings/' . $setting,
             'value' => $value,
         );
         if ($csrfToken !== null) {
