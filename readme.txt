@@ -3,7 +3,7 @@ Contributors: cloudflare, barrykooij, defries
 Tags: cloudflare, seo, ssl, ddos, speed, security, cdn, performance, free
 Requires at least: 6.7
 Tested up to: 7.1.2
-Stable tag: 4.14.5
+Stable tag: 4.14.6
 Requires PHP: 7.4
 License: BSD-3-Clause
 
@@ -98,6 +98,12 @@ Yes, Cloudflare works with, and helps speed up your site even more, if you have 
 == Screenshots ==
 
 == Changelog ==
+
+= 4.14.6 - 2026-12-14 =
+
+*Security*
+
+* The plugin settings endpoint now only saves the plugin's own settings. Before, an administrator could use it to write other options of the site, which on a multisite network let a site administrator change options and load installed plugins without the permission to do so.
 
 = 4.14.5 - 2026-10-05 =
 

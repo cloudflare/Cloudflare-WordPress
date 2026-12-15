@@ -81,11 +81,50 @@ class AbstractPluginActionsTest extends \PHPUnit\Framework\TestCase
         $this->mockAbstractPluginActions->getPluginSettings();
     }
 
-    public function testPatchPluginSettingsReturnsErrorForBadSetting()
+    /**
+     * @dataProvider unknownSettingIdProvider
+     */
+    public function testPatchPluginSettingsRejectsUnknownSettingWithoutWriting($url)
     {
-        $this->mockRequest->method('getUrl')->willReturn('plugin/:id/settings/nonExistentSetting');
+        $this->mockRequest->method('getUrl')->willReturn($url);
+        $this->mockRequest->method('getBody')->willReturn(array('value' => 'hello.php'));
+        $this->mockDataStore->expects($this->never())->method('set');
         $this->mockAPIClient->expects($this->once())->method('createAPIError');
+        $this->mockAPIClient->expects($this->never())->method('createAPISuccessResponse');
+        $this->mockAbstractPluginActions->expects($this->never())->method('applyDefaultSettings');
         $this->mockAbstractPluginActions->patchPluginSettings();
+    }
+
+    public static function unknownSettingIdProvider()
+    {
+        return array(
+            'core option' => array('plugin/:id/settings/active_plugins'),
+            'another core option' => array('plugin/:id/settings/siteurl'),
+            'plugin credential option' => array('plugin/:id/settings/cloudflare_api_key'),
+            'undefined option' => array('plugin/:id/settings/non_existent_setting'),
+            'wrong case' => array('plugin/:id/settings/IP_REWRITE'),
+            'missing setting id' => array('plugin/:id/settings'),
+        );
+    }
+
+    /**
+     * @dataProvider pluginSettingIdProvider
+     */
+    public function testPatchPluginSettingsAcceptsEveryPluginSetting($settingId)
+    {
+        $this->mockRequest->method('getUrl')->willReturn('plugin/:id/settings/' . $settingId);
+        $this->mockRequest->method('getBody')->willReturn(array('value' => 'on'));
+        $this->mockDataStore->expects($this->once())->method('set')->with($settingId)->willReturn(true);
+        $this->mockAPIClient->expects($this->never())->method('createAPIError');
+        $this->mockAPIClient->expects($this->once())->method('createAPISuccessResponse');
+        $this->mockAbstractPluginActions->patchPluginSettings();
+    }
+
+    public static function pluginSettingIdProvider()
+    {
+        return array_map(function ($settingId) {
+            return array($settingId);
+        }, array_combine(Plugin::getPluginSettingsKeys(), Plugin::getPluginSettingsKeys()));
     }
 
     public function testGetPluginSettingsHandlesSuccess()
@@ -103,7 +142,7 @@ class AbstractPluginActionsTest extends \PHPUnit\Framework\TestCase
     public function testPatchPluginSettingsUpdatesSetting()
     {
         $value = 'value';
-        $settingId = 'settingId';
+        $settingId = Plugin::SETTING_IP_REWRITE;
         $this->mockRequest->method('getUrl')->willReturn('plugin/:zonedId/settings/' . $settingId);
         $this->mockRequest->method('getBody')->willReturn(array($value => $value));
         $this->mockDataStore->method('set')->willReturn(true);
@@ -115,7 +154,7 @@ class AbstractPluginActionsTest extends \PHPUnit\Framework\TestCase
     public function testPatchPluginSettingsReturnsErrorIfSettingUpdateFails()
     {
         $value = 'value';
-        $settingId = 'settingId';
+        $settingId = Plugin::SETTING_IP_REWRITE;
         $this->mockRequest->method('getUrl')->willReturn('plugin/:zonedId/settings/' . $settingId);
         $this->mockRequest->method('getBody')->willReturn(array($value => $value));
         $this->mockDataStore->method('set')->willReturn(null);

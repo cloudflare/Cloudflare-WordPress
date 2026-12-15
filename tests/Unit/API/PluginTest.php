@@ -64,6 +64,19 @@ class PluginTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($response['success']);
     }
 
+    public function testIsPluginSettingKeyAcceptsOnlyPluginSettings()
+    {
+        foreach (Plugin::getPluginSettingsKeys() as $settingId) {
+            $this->assertTrue(Plugin::isPluginSettingKey($settingId));
+        }
+
+        $this->assertFalse(Plugin::isPluginSettingKey('active_plugins'));
+        $this->assertFalse(Plugin::isPluginSettingKey('cloudflare_api_key'));
+        $this->assertFalse(Plugin::isPluginSettingKey(''));
+        $this->assertFalse(Plugin::isPluginSettingKey(null));
+        $this->assertFalse(Plugin::isPluginSettingKey(0));
+    }
+
     public function testCreatePluginSettingObject()
     {
         $pluginSettingKey = 'key';

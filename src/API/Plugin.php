@@ -37,6 +37,19 @@ class Plugin extends Client
     }
 
     /**
+     * Whether the given id names one of the plugin's own settings. Setting ids
+     * double as option names, so anything else must never be read or written.
+     *
+     * @param mixed $settingId
+     *
+     * @return bool
+     */
+    public static function isPluginSettingKey($settingId)
+    {
+        return in_array($settingId, self::getPluginSettingsKeys(), true);
+    }
+
+    /**
      * @return string
      */
     public function getEndpoint()

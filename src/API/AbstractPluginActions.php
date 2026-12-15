@@ -152,7 +152,13 @@ abstract class AbstractPluginActions
     public function patchPluginSettings()
     {
         $path_array = explode('/', $this->request->getUrl());
-        $settingId = $path_array[3];
+        $settingId = $path_array[3] ?? '';
+
+        // The setting id is used as the option name, so only the plugin's own
+        // settings may be written.
+        if (!Plugin::isPluginSettingKey($settingId)) {
+            return $this->api->createAPIError('Unknown plugin setting.');
+        }
 
         $body = $this->request->getBody();
         $value = $body['value'] ?? "";

@@ -145,7 +145,7 @@ class DataStore implements DataStoreInterface
 
     private function getPluginSettingName($settingId)
     {
-        return in_array($settingId, Plugin::getPluginSettingsKeys(), true) ? $settingId : false;
+        return Plugin::isPluginSettingKey($settingId) ? $settingId : false;
     }
 
     /**
