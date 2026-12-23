@@ -35,7 +35,10 @@ class WordPressClientAPI extends Client
             }
         }
 
-        wp_cache_set('cloudflare/client-api/zone-tag/' . $zone_name, $zone_tag);
+        // A persistent object cache keeps an entry without an expiration. Keep a
+        // failed lookup only briefly, so that a later purge asks the API again.
+        $expiration = null === $zone_tag ? 60 : 0;
+        wp_cache_set('cloudflare/client-api/zone-tag/' . $zone_name, $zone_tag, '', $expiration);
 
         return $zone_tag;
     }
